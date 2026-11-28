@@ -15,8 +15,11 @@ use Spaceboy\DitherImage\Model\RgbColor;
  */
 abstract class ADitherer
 {
-    /** @var array<int, array<int, int>> Image colors map. */
-    protected array $map = [];
+    /** @var int Divisor of the error diffusion kernel. */
+    protected const DIVISOR = 1;
+
+    /** @var array<int, array<int, int>> Error diffusion kernel, list of [dx, dy, weight]. */
+    protected const KERNEL = [];
 
     /** @var int Image height. */
     protected int $height;
@@ -59,62 +62,52 @@ abstract class ADitherer
         $blackColor = $black->colorAllocate($image);
         $whiteColor = $white->colorAllocate($image);
 
-        $this->map = [];
+        // Flat map with 2 px padding on both sides and 2 extra rows, so neighbours never need bounds checks.
+        $stride = $width + 4;
+        $map = array_fill(0, $stride * ($height + 2), 0);
+
         for ($y = 0; $y < $height; ++$y) {
+            $i = $y * $stride + 2;
             for ($x = 0; $x < $width; ++$x) {
-                $this->map[$y][$x] = imagecolorat($image, $x, $y) & 0xFF;
+                $map[$i++] = imagecolorat($image, $x, $y) & 0xFF;
             }
         }
 
+        $divisor = static::DIVISOR;
+        $offsets = [];
+        $tables = [];
+        foreach (static::KERNEL as $n => [$dx, $dy, $weight]) {
+            $offsets[$n] = $dy * $stride + $dx;
+            for ($error = -255; $error <= 255; ++$error) {
+                $tables[$n][$error + 255] = (int) round($error * $weight / $divisor);
+            }
+        }
+        $count = count($offsets);
+
         for ($y = 0; $y < $height; ++$y) {
-            for ($x = 0; $x < $width; ++$x) {
-                $old = max(0, min(255, $this->map[$y][$x]));
+            $i = $y * $stride + 2;
+            for ($x = 0; $x < $width; ++$x, ++$i) {
+                $old = $map[$i];
+                $old = $old < 0 ? 0 : ($old > 255 ? 255 : $old);
                 $new = $old >= $threshold ? 255 : 0;
-                $this->map[$y][$x] = $new;
-                $this->ditherPixel($x, $y, $old - $new);
+                $map[$i] = $new;
+                if ($old === $new) {
+                    continue;
+                }
+                $error = $old - $new + 255;
+                for ($n = 0; $n < $count; ++$n) {
+                    $map[$i + $offsets[$n]] += $tables[$n][$error];
+                }
             }
         }
 
         for ($y = 0; $y < $height; ++$y) {
+            $i = $y * $stride + 2;
             for ($x = 0; $x < $width; ++$x) {
-                imagesetpixel($image, $x, $y, ($this->map[$y][$x] === 255 ? $whiteColor : $blackColor));
+                imagesetpixel($image, $x, $y, ($map[$i++] === 255 ? $whiteColor : $blackColor));
             }
         }
 
         return $image;
     }
-
-    /**
-     * Spread quantization error to neighbours (pixels outside the image are skipped).
-     *
-     * @param int                         $x
-     * @param int                         $y
-     * @param int                         $error
-     * @param int                         $divisor
-     * @param array<int, array<int, int>> $kernel  List of [dx, dy, weight].
-     *
-     * @return void
-     */
-    protected function spread(int $x, int $y, int $error, int $divisor, array $kernel): void
-    {
-        foreach ($kernel as [$dx, $dy, $weight]) {
-            $nx = $x + $dx;
-            $ny = $y + $dy;
-            if ($nx < 0 || $nx >= $this->width || $ny < 0 || $ny >= $this->height) {
-                continue;
-            }
-            $this->map[$ny][$nx] += (int) round($error * $weight / $divisor);
-        }
-    }
-
-    /**
-     * Dithering method.
-     *
-     * @param int $x
-     * @param int $y
-     * @param int $error
-     *
-     * @return void
-     */
-    abstract protected function ditherPixel(int $x, int $y, int $error): void;
 }

@@ -23,15 +23,24 @@
         }
     },
     "scripts": {
+        "all-tests": [
+            "@phpstan",
+            "@phpcodesniffer",
+            "@tests",
+            "@benchmark"
+        ],
         "phpstan": "php vendor/bin/phpstan analyse src/ --level=9",
         "phpcodesniffer": "php vendor/bin/phpcs --standard=PSR1 src/",
         "tests": "php tests/run.php",
+        "benchmark": "php tests/benchmark.php",
         "example": "php example/example.php"
     },
     "scripts-descriptions": {
+        "all-tests": "Runs all tests.",
         "phpstan": "Runs PHP Static analyse (level 9).",
         "phpcodesniffer": "Runs code style test.",
         "tests": "Runs internal tests.",
+        "benchmark": "Runs benchmark test.",
         "example": "Runs example."
     }
 }

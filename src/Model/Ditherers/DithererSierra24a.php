@@ -11,18 +11,12 @@ namespace Spaceboy\DitherImage\Model\Ditherers;
 final class DithererSierra24a extends ADitherer
 {
     /** @inheritDoc */
-    protected function ditherPixel(int $x, int $y, int $error): void
-    {
-        $this->spread(
-            $x,
-            $y,
-            $error,
-            4,
-            [
-                [1, 0, 2],
-                [-1, 1, 1],
-                [0, 1, 1],
-            ]
-        );
-    }
+    protected const DIVISOR = 4;
+
+    /** @inheritDoc */
+    protected const KERNEL = [
+        [1, 0, 2],
+        [-1, 1, 1],
+        [0, 1, 1],
+    ];
 }
