@@ -5,7 +5,7 @@ namespace Spaceboy\DitherImage\Model\Ditherers;
 /**
  * Implementation of Sierra 2 dithering.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 final class DithererSierra2 extends ADitherer
@@ -13,14 +13,20 @@ final class DithererSierra2 extends ADitherer
     /** @inheritDoc */
     protected function ditherPixel(int $x, int $y, int $error): void
     {
-        $diff  = (int) round((1/16) * $error);
-
-        $this->map[$y    ][$x + 1] += $diff * 4;
-        $this->map[$y    ][$x + 2] += $diff * 3;
-        $this->map[$y + 1][$x - 2] += $diff * 1;
-        $this->map[$y + 1][$x - 1] += $diff * 2;
-        $this->map[$y + 1][$x    ] += $diff * 3;
-        $this->map[$y + 1][$x + 1] += $diff * 2;
-        $this->map[$y + 1][$x + 2] += $diff * 1;
+        $this->spread(
+            $x,
+            $y,
+            $error,
+            16,
+            [
+                [1, 0, 4],
+                [2, 0, 3],
+                [-2, 1, 1],
+                [-1, 1, 2],
+                [0, 1, 3],
+                [1, 1, 2],
+                [2, 1, 1],
+            ]
+        );
     }
 }

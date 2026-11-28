@@ -8,10 +8,24 @@
  */
 
 use Spaceboy\DitherImage\DitherImage;
+use Spaceboy\DitherImage\Model\Exceptions\ADitherImageException;
+
+const TEST_IMAGE = '/test01.png';
+const TEST_TRESHOLD = 127;
 
 require_once(__DIR__ . '/../vendor/autoload.php');
 
-$imageFileName = ($argv[1] ?? __DIR__ . '/test01.jpg');
+$imageFileName = ($argv[1] ?? __DIR__ . TEST_IMAGE);
+$imageTreshold = (isset($argv[2]) ? (int) $argv[2] : TEST_TRESHOLD);
+
+$outputDir = __DIR__ . '/output';
+if (!is_dir($outputDir) || !is_writable($outputDir)) {
+    if(!mkdir($outputDir) && !is_dir($outputDir))
+    {
+        echo PHP_EOL . "Can't create directory ({$outputDir})." . PHP_EOL;
+        exit(1);
+    }
+}
 
 foreach (
     [
@@ -25,10 +39,19 @@ foreach (
         DitherImage::STUCKI => 'stucki',
     ] as $method => $name
 ) {
-    echo "Processing {$name} method.";
-    imagepng(
-        DitherImage::fromJpeg($imageFileName)->setThreshold(5)->setBlack('f00')->setWhite('ff0')->dither($method),
-        "{$imageFileName}-{$name}.png"
-    );
-    echo ' Done.' . PHP_EOL;
+    echo "Processing {$name} method...";
+    try {
+        $image = DitherImage
+            ::fromPng($imageFileName)
+            ->setThreshold($imageTreshold)
+            ->setBlack('000')
+            ->setWhite('fff')
+            ->dither($method);
+        $outputFileName = __DIR__ . '/output/' . pathinfo($imageFileName, PATHINFO_BASENAME) . '-'. $name . '.png';
+        imagepng($image, $outputFileName);
+        echo ' Done.' . PHP_EOL;
+    }
+    catch (ADitherImageException $e) {
+        echo PHP_EOL . " - ERROR: {$e->getMessage()}" . PHP_EOL;
+    }
 }

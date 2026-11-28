@@ -5,7 +5,7 @@ namespace Spaceboy\DitherImage\Model\Exceptions;
 /**
  * "Unknown color" exception.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 final class UnknownColorException extends ADitherImageException

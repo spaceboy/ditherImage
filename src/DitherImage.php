@@ -20,7 +20,7 @@ use Spaceboy\DitherImage\Model\RgbColor;
 /**
  * Image dithering tool.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 final class DitherImage

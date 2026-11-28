@@ -1,31 +1,37 @@
 {
-  "name": "spaceboy/dither-image",
-  "description": "Image dithering library",
-  "type": "library",
-  "license": "MIT",
-  "authors": [
-    {
-      "name": "Spaceboy"
+    "name": "spaceboy/dither-image",
+    "description": "Image dithering library",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+           "name": "Spaceboy"
+        }
+    ],
+    "keywords": ["spaceboy", "php", "image", "dithering"],
+    "require": {
+        "php": "^8.0",
+        "ext-gd": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1.0",
+        "squizlabs/php_codesniffer": "^3.13.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Spaceboy\\DitherImage\\": "src/"
+        }
+    },
+    "scripts": {
+        "phpstan": "php vendor/bin/phpstan analyse src/ --level=9",
+        "phpcodesniffer": "php vendor/bin/phpcs --standard=PSR1 src/",
+        "tests": "php tests/run.php",
+        "example": "php example/example.php"
+    },
+    "scripts-descriptions": {
+        "phpstan": "Runs PHP Static analyse (level 9).",
+        "phpcodesniffer": "Runs code style test.",
+        "tests": "Runs internal tests.",
+        "example": "Runs example."
     }
-  ],
-  "keywords": ["spaceboy", "php", "image", "dithering"],
-  "require": {
-    "php": "^8.0",
-    "ext-gd": "*"
-  },
-  "require-dev": {
-    "phpstan/phpstan": "^2.1.0",
-    "squizlabs/php_codesniffer": "^3.13.2"
-  },
-  "autoload": {
-    "psr-4": {
-      "Spaceboy\\DitherImage\\": "src/"
-    }
-  },
-  "scripts": {
-    "phpstan": "php vendor/bin/phpstan analyse src/ --level=9"
-  },
-  "scripts-descriptions": {
-    "phpstan": "PHP Static analyse (level 9)"
-  }
 }

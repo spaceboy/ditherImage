@@ -3,13 +3,14 @@
 namespace Spaceboy\DitherImage\Model\Ditherers;
 
 use GdImage;
-use Spaceboy\DitherImage\Model\Exceptions\IncorrectImageException;
+use Spaceboy\DitherImage\Model\Exceptions\ADitherImageException;
+use Spaceboy\DitherImage\Model\Exceptions\RuntimeException;
 use Spaceboy\DitherImage\Model\RgbColor;
 
 /**
  * Parent of ditherers.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 abstract class ADitherer
@@ -23,94 +24,87 @@ abstract class ADitherer
     /** @var int Image width. */
     protected int $width;
 
-    /** @var int Initial margin color. */
-    private const INIT_COLOR = 0;
-
     /**
-     * Konstruktor.
+     * Constructor.
      *
      * @param GdImage $image
-     *
-     * @throws IncorrectImageException
      */
     public function __construct(protected GdImage $image)
     {
-        $width = imagesx($image);
-        /** @phpstan-ignore identical.alwaysFalse */
-        if ($width === false) {
-            IncorrectImageException::throw();
-        }
-
-        $height = imagesy($image);
-        /** @phpstan-ignore identical.alwaysFalse */
-        if ($height === false) {
-            IncorrectImageException::throw();
-        }
-
-        $this->width = $width;
-        $this->height = $height;
+        $this->width = imagesx($image);
+        $this->height = imagesy($image);
     }
 
     /**
-     * Dithering method.
+     * Dithers image.
      *
      * @param int      $threshold
      * @param RgbColor $black
      * @param RgbColor $white
      *
      * @return GdImage
+     * @throws ADitherImageException
      */
     public function dither(int $threshold, RgbColor $black, RgbColor $white): GdImage
     {
         $image = $this->image;
 
-        imagefilter($image, IMG_FILTER_GRAYSCALE);
+        if (imagefilter($image, IMG_FILTER_GRAYSCALE) === false) {
+            RuntimeException::throw('GD Image error (imageFilter IMG_FILTER_GRAYSCALE).');
+        }
 
         $width = $this->width;
         $height = $this->height;
 
-        $widthLimit = $width + 5;
-        $heightLimit = $height + 5;
+        $blackColor = $black->colorAllocate($image);
+        $whiteColor = $white->colorAllocate($image);
 
-        $blackColor = $black->colorAllocate($this->image);
-        $whiteColor = $white->colorAllocate($this->image);
-
-        for ($y = -5; $y < 0; ++$y) {
-            $this->map[$y] = array_fill(-5, $widthLimit + 5, self::INIT_COLOR);
-        }
+        $this->map = [];
         for ($y = 0; $y < $height; ++$y) {
-            $this->map[$y] = array_fill(-5, 5, self::INIT_COLOR);
             for ($x = 0; $x < $width; ++$x) {
                 $this->map[$y][$x] = imagecolorat($image, $x, $y) & 0xFF;
             }
-            for ($x = $width; $x < $widthLimit; ++$x) {
-                $this->map[$y][$x] = self::INIT_COLOR;
-            }
-        }
-        for ($y = $height; $y < $heightLimit; ++$y) {
-            $this->map[$y] = array_fill(-5, $widthLimit + 5, self::INIT_COLOR);
         }
 
         for ($y = 0; $y < $height; ++$y) {
             for ($x = 0; $x < $width; ++$x) {
-                // TODO: Threshold sem?
-                $old = min(255, $this->map[$y][$x]);
-                // TODO: Nebo threshold sem?
-                $new = ($old >> 7) << 7;
+                $old = max(0, min(255, $this->map[$y][$x]));
+                $new = $old >= $threshold ? 255 : 0;
                 $this->map[$y][$x] = $new;
-                $error = $old - $new;
-                $this->ditherPixel($x, $y, $error);
+                $this->ditherPixel($x, $y, $old - $new);
             }
         }
 
         for ($y = 0; $y < $height; ++$y) {
             for ($x = 0; $x < $width; ++$x) {
-                // TODO: A/nebo threshold sem?
-                imagesetpixel($image, $x, $y, ($this->map[$y][$x] <= $threshold ? $blackColor : $whiteColor));
+                imagesetpixel($image, $x, $y, ($this->map[$y][$x] === 255 ? $whiteColor : $blackColor));
             }
         }
 
         return $image;
+    }
+
+    /**
+     * Spread quantization error to neighbours (pixels outside the image are skipped).
+     *
+     * @param int                         $x
+     * @param int                         $y
+     * @param int                         $error
+     * @param int                         $divisor
+     * @param array<int, array<int, int>> $kernel  List of [dx, dy, weight].
+     *
+     * @return void
+     */
+    protected function spread(int $x, int $y, int $error, int $divisor, array $kernel): void
+    {
+        foreach ($kernel as [$dx, $dy, $weight]) {
+            $nx = $x + $dx;
+            $ny = $y + $dy;
+            if ($nx < 0 || $nx >= $this->width || $ny < 0 || $ny >= $this->height) {
+                continue;
+            }
+            $this->map[$ny][$nx] += (int) round($error * $weight / $divisor);
+        }
     }
 
     /**

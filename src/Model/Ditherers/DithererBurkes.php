@@ -5,7 +5,7 @@ namespace Spaceboy\DitherImage\Model\Ditherers;
 /**
  * Implementation of Burkes dithering.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 final class DithererBurkes extends ADitherer
@@ -13,14 +13,20 @@ final class DithererBurkes extends ADitherer
     /** @inheritDoc */
     protected function ditherPixel(int $x, int $y, int $error): void
     {
-        $diff  = (int) round((1/32) * $error);
-
-        $this->map[$y    ][$x + 1] += $diff * 8;
-        $this->map[$y    ][$x + 2] += $diff * 4;
-        $this->map[$y + 1][$x - 2] += $diff * 2;
-        $this->map[$y + 1][$x - 1] += $diff * 4;
-        $this->map[$y + 1][$x    ] += $diff * 8;
-        $this->map[$y + 1][$x + 1] += $diff * 4;
-        $this->map[$y + 1][$x + 2] += $diff * 2;
+        $this->spread(
+            $x,
+            $y,
+            $error,
+            32,
+            [
+                [1, 0, 8],
+                [2, 0, 4],
+                [-2, 1, 2],
+                [-1, 1, 4],
+                [0, 1, 8],
+                [1, 1, 4],
+                [2, 1, 2],
+            ]
+        );
     }
 }

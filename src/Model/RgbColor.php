@@ -9,18 +9,24 @@ use Spaceboy\DitherImage\Model\Exceptions\UnknownColorException;
 /**
  * Representation of RGB color.
  *
- * @author Spaceboy <jiri.votocek@centrum.cz>
+ * @author  Spaceboy <jiri.votocek@centrum.cz>
  * @licence MIT
  */
 final class RgbColor
 {
-    /** @var int<0, 255> Red color. */
+    /**
+     * @var int<0, 255> Red color. 
+     */
     private int $red;
 
-    /** @var int<0, 255> Green color. */
+    /**
+     * @var int<0, 255> Green color. 
+     */
     private int $green;
 
-    /** @var int<0, 255> Blue color. */
+    /**
+     * @var int<0, 255> Blue color. 
+     */
     private int $blue;
 
     /**
@@ -46,13 +52,19 @@ final class RgbColor
             UnknownColorException::throw($color);
         }
 
-        /** @phpstan-ignore assign.propertyType */
+        /**
+ * @phpstan-ignore assign.propertyType 
+*/
         $this->red = (int) hexdec(substr($rgbColor, 0, 2));
 
-        /** @phpstan-ignore assign.propertyType */
+        /**
+ * @phpstan-ignore assign.propertyType 
+*/
         $this->green = (int) hexdec(substr($rgbColor, 2, 2));
 
-        /** @phpstan-ignore assign.propertyType */
+        /**
+ * @phpstan-ignore assign.propertyType 
+*/
         $this->blue = (int) hexdec(substr($rgbColor, 4, 2));
     }
 
